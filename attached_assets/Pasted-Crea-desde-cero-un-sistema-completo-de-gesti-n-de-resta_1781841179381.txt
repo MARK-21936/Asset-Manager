@@ -1,0 +1,292 @@
+Crea desde cero un sistema completo de gestión de restaurante (Restaurant Flow Manager) con el siguiente stack:
+
+Backend: Node.js + Express
+Base de datos: MySQL (compatible con phpMyAdmin)
+Frontend: Angular 17+ con Tailwind CSS
+Autenticación: express-session con bcrypt
+
+
+ESTRUCTURA DEL PROYECTO
+
+/backend        → API REST con Express
+/frontend       → App Angular con Tailwind
+
+
+BASE DE DATOS MYSQL
+
+Crea un archivo  con todo el schema y datos de prueba:backend/database.sql
+
+SQLCREATE DATABASE IF NOT EXISTS restapp;
+USE restapp;
+
+CREATE TABLE usuarios (
+  id_usuario INT AUTO_INCREMENT PRIMARY KEY,
+  nombre_completo VARCHAR(100) NOT NULL,
+  nombre_usuario VARCHAR(50) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  rol ENUM('admin','mesero','cocina') NOT NULL DEFAULT 'mesero',
+  estado_cuenta ENUM('activo','pendiente','inactivo') NOT NULL DEFAULT 'activo',
+  fecha_registro DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE mesas (
+  id_mesa VARCHAR(10) PRIMARY KEY,
+  zona VARCHAR(30) NOT NULL,
+  estado ENUM('libre','ocupada','en_espera') NOT NULL DEFAULT 'libre',
+  capacidad SMALLINT NOT NULL,
+  mesero_asignado INT,
+  FOREIGN KEY (mesero_asignado) REFERENCES usuarios(id_usuario) ON DELETE SET NULL
+);
+
+CREATE TABLE platillos (
+  id_platillo INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,
+  descripcion TEXT,
+  precio DECIMAL(8,2) NOT NULL,
+  categoria ENUM('entrada','fuerte','postre','bebida') NOT NULL,
+  disponible BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE pedidos (
+  id_pedido INT AUTO_INCREMENT PRIMARY KEY,
+  id_mesa VARCHAR(10) NOT NULL,
+  id_mesero INT NOT NULL,
+  hora_apertura DATETIME DEFAULT CURRENT_TIMESTAMP,
+  estado ENUM('pendiente','en_cocina','listo') NOT NULL DEFAULT 'pendiente',
+  notas TEXT,
+  FOREIGN KEY (id_mesa) REFERENCES mesas(id_mesa),
+  FOREIGN KEY (id_mesero) REFERENCES usuarios(id_usuario)
+);
+
+CREATE TABLE detalle_pedido (
+  id_detalle INT AUTO_INCREMENT PRIMARY KEY,
+  id_pedido INT NOT NULL,
+  id_platillo INT NOT NULL,
+  cantidad SMALLINT NOT NULL DEFAULT 1,
+  precio_unitario DECIMAL(8,2) NOT NULL,
+  notas_especiales TEXT,
+  FOREIGN KEY (id_pedido) REFERENCES pedidos(id_pedido) ON DELETE CASCADE,
+  FOREIGN KEY (id_platillo) REFERENCES platillos(id_platillo)
+);
+
+CREATE TABLE cuentas (
+  folio INT AUTO_INCREMENT PRIMARY KEY,
+  id_pedido INT NOT NULL UNIQUE,
+  fecha DATE NOT NULL,
+  hora TIME NOT NULL,
+  subtotal DECIMAL(10,2) NOT NULL,
+  iva DECIMAL(10,2) NOT NULL,
+  propina_sugerida DECIMAL(8,2) NOT NULL,
+  total DECIMAL(10,2) NOT NULL,
+  metodo_pago ENUM('efectivo','tarjeta') NOT NULL,
+  division_comensales SMALLINT NOT NULL DEFAULT 1,
+  FOREIGN KEY (id_pedido) REFERENCES pedidos(id_pedido)
+);
+
+-- Datos de prueba
+INSERT INTO usuarios (nombre_completo, nombre_usuario, password_hash, rol) VALUES
+('Administrador', 'admin', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin'),
+('Carlos López', 'carlos', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'mesero'),
+('Chef Ana', 'cocina1', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'cocina');
+-- Contraseña para todos: password
+
+INSERT INTO mesas (id_mesa, zona, capacidad) VALUES
+('M1','Salón',4), ('M2','Salón',4), ('M3','Salón',6),
+('T1','Terraza',2), ('T2','Terraza',4),
+('VIP1','VIP',8);
+
+INSERT INTO platillos (nombre, descripcion, precio, categoria) VALUES
+('Sopa de Lima','Sopa tradicional yucateca',85.00,'entrada'),
+('Tacos de Cochinita',NULL,120.00,'fuerte'),
+('Flan Napolitano','Postre casero',65.00,'postre'),
+('Agua de Jamaica','Fresca natural',35.00,'bebida'),
+('Ensalada César','Con aderezo casero',95.00,'entrada'),
+('Pollo en Mole','Mole negro tradicional',185.00,'fuerte');
+
+
+BACKEND (Node.js + Express)
+
+backend/package.json
+
+JSON{
+  "name": "restapp-backend",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "mysql2": "^3.6.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}
+
+backend/.env
+
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=restapp
+SESSION_SECRET=clave-secreta-restapp-2024
+PORT=3000
+
+backend/db.js
+
+Conexión a MySQL con mysql2/promise usando las variables de .env
+
+backend/server.js
+
+Express app con:
+
+
+app.use(cors({ origin: 'http://localhost:4200', credentials: true }))
+app.use(session(...))
+Montar todas las rutas bajo /api
+Puerto desde process.env.PORT
+
+
+Rutas del backend (una carpeta ):backend/routes/
+
+auth.js — POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me
+
+usuarios.js — GET/POST /api/usuarios, GET/PATCH/DELETE /api/usuarios/:id
+
+mesas.js — GET/POST /api/mesas, GET/PATCH/DELETE /api/mesas/:id
+
+platillos.js — GET/POST /api/platillos, GET/PATCH/DELETE /api/platillos/:id
+
+pedidos.js —
+
+
+GET /api/pedidos (con filtro ?estado=)
+POST /api/pedidos (al crear → poner mesa en 'ocupada')
+GET /api/pedidos/:id (con detalles)
+PATCH /api/pedidos/:id (al poner 'listo' → poner mesa en 'en_espera')
+ELIMINAR /api/orders/:id
+
+
+detalles.js —
+
+
+GET /api/pedidos/:id/detalles
+POST /api/pedidos/:id/detalles
+ELIMINAR /api/pedidos/:id/detalles/:d etalleId
+
+
+cuentas.js —
+
+
+GET /api/cuentas
+POST /api/cuentas (calcular subtotal, iva=16%, propina=10%, total; al crear → poner mesa en 'libre')
+GET /api/cuentas/:folio
+
+
+dashboard.js —
+
+
+GET /api/dashboard/resumen → { ventas_hoy, pedidos_hoy, mesas_ocupadas, mesas_totales, ticket_promedio }
+GET /api/dashboard/pedidos-activos → pedidos con estado pendiente o en_cocina, con nombre de mesa, mesero y número de platillos
+
+
+
+FRONTEND (Angular 17 + Tailwind CSS)
+
+Estructura
+
+frontend/src/app/
+  services/
+    auth.service.ts
+    api.service.ts
+  guards/
+    auth.guard.ts
+  pages/
+    login/
+    dashboard/
+    mesas/
+    pedidos/
+    cocina/
+    menu/
+    cuentas/
+    usuarios/
+  components/
+    layout/
+    sidebar/
+
+Configuración importante
+
+
+proxy.conf.json para redirigir  al backend en puerto 3000/api
+En  registrar el proxy en el serve optionsangular.json
+Tailwind CSS configurado con  y  en tailwind.config.js@tailwindstyles.css
+Usar  con  en todas las peticiones para que las cookies de sesión funcionenHttpClientwithCredentials: true
+
+
+auth.service.ts
+
+
+Métodos: , , , login()logout()getMe()isLoggedIn()
+Guardar el usuario actual en un BehaviorSubject
+
+
+auth.guard.ts
+
+
+Redirigir a /login si no hay sesión activa
+
+
+app.routes.ts
+
+/login → LoginComponent (sin guard)
+/ → DashboardComponent (solo admin)
+/mesas → MesasComponent
+/pedidos → PedidosComponent
+/cocina → CocinaComponent
+/menu → MenuComponent (solo admin)
+/cuentas → CuentasComponent (solo admin)
+/usuarios → UsuariosComponent (solo admin)
+
+Páginas a crear:
+
+LoginComponent — formulario usuario/contraseña, llama a auth.service.login()
+
+DashboardComponent — cards con ventas del día, pedidos activos, mesas ocupadas/total; tabla de pedidos activos con estado badge
+
+MesasComponent — grid de mesas por zona con color según estado (verde=libre, amarillo=ocupada, rojo=en_espera); botones para agregar, editar y eliminar mesa; modal de formulario
+
+PedidosComponent — lista de comandas separadas en "En curso" y "Listas para cobrar"; click en una comanda abre un panel lateral/modal con: lista de platillos del pedido, formulario para agregar platillo (select + cantidad + notas), botón "Enviar a cocina", botón "Marcar listo"
+
+CocinaComponent — vista tipo kanban: columna "Nuevos" y columna "En preparación"; cada tarjeta muestra mesa, platillos, tiempo transcurrido; botón "En preparación" y botón "Listo"
+
+MenuComponent — lista de platillos agrupados por categoría; toggle disponible/agotado; modal para crear/editar platillo
+
+CuentasComponent — lista de cuentas del día con total; botón "Generar cuenta" que muestra modal: select de pedidos listos, calcula subtotal/iva/propina/total, forma de pago, número de comensales
+
+UsuariosComponent — tabla de empleados con nombre, usuario, rol, estado; modal para crear/editar; cambio de contraseña opcional al editar
+
+SidebarComponent — navegación filtrada por rol del usuario; mostrar nombre y rol del usuario logueado; botón cerrar sesión
+
+
+REQUISITOS IMPORTANTES
+
+
+Toda la UI debe estar en español
+Los precios deben mostrarse en formato MXN (ej: $120.00)
+El tiempo de los pedidos debe mostrarse en minutos (ej: "15 min")
+No usar ninguna librería de Replit ni variables de entorno específicas de Replit
+El proyecto debe poder ejecutarse con solo estos comandos:
+
+Importar  en phpMyAdminbackend/database.sql
+cd backend && npm install && npm start
+cd frontend && npm install && ng serve
+
+
+
+Crear un archivo  en la raíz con instrucciones claras de instalación localREADME.md
+El backend debe servir en puerto 3000, el frontend en puerto 4200
