@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Restaurant Flow Manager API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: usuarios
+  - name: mesas
+  - name: platillos
+  - name: pedidos
+  - name: detalles
+  - name: cuentas
+  - name: dashboard
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,591 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Iniciar sesión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsuarioSession"
+        "401":
+          description: Credenciales inválidas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Cerrar sesión
+      responses:
+        "200":
+          description: Sesión cerrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Usuario actual
+      responses:
+        "200":
+          description: Usuario de la sesión
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsuarioSession"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /usuarios:
+    get:
+      operationId: listUsuarios
+      tags: [usuarios]
+      summary: Listar usuarios
+      responses:
+        "200":
+          description: Lista de usuarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Usuario"
+    post:
+      operationId: createUsuario
+      tags: [usuarios]
+      summary: Crear usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUsuarioBody"
+      responses:
+        "201":
+          description: Usuario creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+
+  /usuarios/{id}:
+    get:
+      operationId: getUsuario
+      tags: [usuarios]
+      summary: Obtener usuario
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Usuario encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateUsuario
+      tags: [usuarios]
+      summary: Actualizar usuario
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUsuarioBody"
+      responses:
+        "200":
+          description: Usuario actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+    delete:
+      operationId: deleteUsuario
+      tags: [usuarios]
+      summary: Eliminar usuario
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Eliminado
+
+  /mesas:
+    get:
+      operationId: listMesas
+      tags: [mesas]
+      summary: Listar mesas
+      responses:
+        "200":
+          description: Lista de mesas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Mesa"
+    post:
+      operationId: createMesa
+      tags: [mesas]
+      summary: Crear mesa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMesaBody"
+      responses:
+        "201":
+          description: Mesa creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mesa"
+
+  /mesas/{id}:
+    get:
+      operationId: getMesa
+      tags: [mesas]
+      summary: Obtener mesa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Mesa encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mesa"
+        "404":
+          description: No encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateMesa
+      tags: [mesas]
+      summary: Actualizar mesa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMesaBody"
+      responses:
+        "200":
+          description: Mesa actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mesa"
+    delete:
+      operationId: deleteMesa
+      tags: [mesas]
+      summary: Eliminar mesa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Eliminada
+
+  /platillos:
+    get:
+      operationId: listPlatillos
+      tags: [platillos]
+      summary: Listar platillos
+      responses:
+        "200":
+          description: Lista de platillos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Platillo"
+    post:
+      operationId: createPlatillo
+      tags: [platillos]
+      summary: Crear platillo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePlatilloBody"
+      responses:
+        "201":
+          description: Platillo creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Platillo"
+
+  /platillos/{id}:
+    get:
+      operationId: getPlatillo
+      tags: [platillos]
+      summary: Obtener platillo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Platillo encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Platillo"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updatePlatillo
+      tags: [platillos]
+      summary: Actualizar platillo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePlatilloBody"
+      responses:
+        "200":
+          description: Platillo actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Platillo"
+    delete:
+      operationId: deletePlatillo
+      tags: [platillos]
+      summary: Eliminar platillo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Eliminado
+
+  /pedidos:
+    get:
+      operationId: listPedidos
+      tags: [pedidos]
+      summary: Listar pedidos
+      parameters:
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lista de pedidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pedido"
+    post:
+      operationId: createPedido
+      tags: [pedidos]
+      summary: Crear pedido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePedidoBody"
+      responses:
+        "201":
+          description: Pedido creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pedido"
+
+  /pedidos/{id}:
+    get:
+      operationId: getPedido
+      tags: [pedidos]
+      summary: Obtener pedido con detalles
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pedido encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PedidoDetallado"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updatePedido
+      tags: [pedidos]
+      summary: Actualizar pedido
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePedidoBody"
+      responses:
+        "200":
+          description: Pedido actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pedido"
+    delete:
+      operationId: deletePedido
+      tags: [pedidos]
+      summary: Eliminar pedido
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Eliminado
+
+  /pedidos/{id}/detalles:
+    get:
+      operationId: listDetalles
+      tags: [detalles]
+      summary: Listar detalles de pedido
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lista de detalles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DetallePedido"
+    post:
+      operationId: createDetalle
+      tags: [detalles]
+      summary: Agregar detalle a pedido
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDetalleBody"
+      responses:
+        "201":
+          description: Detalle agregado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetallePedido"
+
+  /pedidos/{id}/detalles/{detalleId}:
+    delete:
+      operationId: deleteDetalle
+      tags: [detalles]
+      summary: Eliminar detalle de pedido
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: detalleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Eliminado
+
+  /cuentas:
+    get:
+      operationId: listCuentas
+      tags: [cuentas]
+      summary: Listar cuentas del día
+      responses:
+        "200":
+          description: Lista de cuentas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Cuenta"
+    post:
+      operationId: createCuenta
+      tags: [cuentas]
+      summary: Generar cuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCuentaBody"
+      responses:
+        "201":
+          description: Cuenta generada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cuenta"
+
+  /cuentas/{folio}:
+    get:
+      operationId: getCuenta
+      tags: [cuentas]
+      summary: Obtener cuenta por folio
+      parameters:
+        - name: folio
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cuenta encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cuenta"
+        "404":
+          description: No encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dashboard/resumen:
+    get:
+      operationId: getDashboardResumen
+      tags: [dashboard]
+      summary: Resumen del dashboard
+      responses:
+        "200":
+          description: Resumen
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardResumen"
+
+  /dashboard/pedidos-activos:
+    get:
+      operationId: getDashboardPedidosActivos
+      tags: [dashboard]
+      summary: Pedidos activos
+      responses:
+        "200":
+          description: Pedidos activos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PedidoActivo"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +622,358 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    LoginBody:
+      type: object
+      properties:
+        nombreUsuario:
+          type: string
+        password:
+          type: string
+      required: [nombreUsuario, password]
+
+    UsuarioSession:
+      type: object
+      properties:
+        id:
+          type: integer
+        nombreCompleto:
+          type: string
+        nombreUsuario:
+          type: string
+        rol:
+          type: string
+          enum: [admin, mesero, cocina]
+        estadoCuenta:
+          type: string
+          enum: [activo, pendiente, inactivo]
+      required: [id, nombreCompleto, nombreUsuario, rol, estadoCuenta]
+
+    Usuario:
+      type: object
+      properties:
+        id:
+          type: integer
+        nombreCompleto:
+          type: string
+        nombreUsuario:
+          type: string
+        rol:
+          type: string
+          enum: [admin, mesero, cocina]
+        estadoCuenta:
+          type: string
+          enum: [activo, pendiente, inactivo]
+        fechaRegistro:
+          type: string
+      required: [id, nombreCompleto, nombreUsuario, rol, estadoCuenta, fechaRegistro]
+
+    CreateUsuarioBody:
+      type: object
+      properties:
+        nombreCompleto:
+          type: string
+        nombreUsuario:
+          type: string
+        password:
+          type: string
+        rol:
+          type: string
+          enum: [admin, mesero, cocina]
+        estadoCuenta:
+          type: string
+          enum: [activo, pendiente, inactivo]
+      required: [nombreCompleto, nombreUsuario, password, rol]
+
+    UpdateUsuarioBody:
+      type: object
+      properties:
+        nombreCompleto:
+          type: string
+        nombreUsuario:
+          type: string
+        password:
+          type: string
+        rol:
+          type: string
+          enum: [admin, mesero, cocina]
+        estadoCuenta:
+          type: string
+          enum: [activo, pendiente, inactivo]
+
+    Mesa:
+      type: object
+      properties:
+        id:
+          type: string
+        zona:
+          type: string
+        estado:
+          type: string
+          enum: [libre, ocupada, en_espera]
+        capacidad:
+          type: integer
+        meseroAsignado:
+          type: integer
+          nullable: true
+      required: [id, zona, estado, capacidad]
+
+    CreateMesaBody:
+      type: object
+      properties:
+        id:
+          type: string
+        zona:
+          type: string
+        capacidad:
+          type: integer
+        estado:
+          type: string
+          enum: [libre, ocupada, en_espera]
+      required: [id, zona, capacidad]
+
+    UpdateMesaBody:
+      type: object
+      properties:
+        zona:
+          type: string
+        capacidad:
+          type: integer
+        estado:
+          type: string
+          enum: [libre, ocupada, en_espera]
+        meseroAsignado:
+          type: integer
+          nullable: true
+
+    Platillo:
+      type: object
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        descripcion:
+          type: string
+          nullable: true
+        precio:
+          type: string
+        categoria:
+          type: string
+          enum: [entrada, fuerte, postre, bebida]
+        disponible:
+          type: boolean
+      required: [id, nombre, precio, categoria, disponible]
+
+    CreatePlatilloBody:
+      type: object
+      properties:
+        nombre:
+          type: string
+        descripcion:
+          type: string
+          nullable: true
+        precio:
+          type: string
+        categoria:
+          type: string
+          enum: [entrada, fuerte, postre, bebida]
+        disponible:
+          type: boolean
+      required: [nombre, precio, categoria]
+
+    UpdatePlatilloBody:
+      type: object
+      properties:
+        nombre:
+          type: string
+        descripcion:
+          type: string
+          nullable: true
+        precio:
+          type: string
+        categoria:
+          type: string
+          enum: [entrada, fuerte, postre, bebida]
+        disponible:
+          type: boolean
+
+    Pedido:
+      type: object
+      properties:
+        id:
+          type: integer
+        idMesa:
+          type: string
+        idMesero:
+          type: integer
+        horaApertura:
+          type: string
+        estado:
+          type: string
+          enum: [pendiente, en_cocina, listo]
+        notas:
+          type: string
+          nullable: true
+      required: [id, idMesa, idMesero, horaApertura, estado]
+
+    CreatePedidoBody:
+      type: object
+      properties:
+        idMesa:
+          type: string
+        idMesero:
+          type: integer
+        notas:
+          type: string
+          nullable: true
+      required: [idMesa, idMesero]
+
+    UpdatePedidoBody:
+      type: object
+      properties:
+        estado:
+          type: string
+          enum: [pendiente, en_cocina, listo]
+        notas:
+          type: string
+          nullable: true
+
+    DetallePedido:
+      type: object
+      properties:
+        id:
+          type: integer
+        idPedido:
+          type: integer
+        idPlatillo:
+          type: integer
+        cantidad:
+          type: integer
+        precioUnitario:
+          type: string
+        notasEspeciales:
+          type: string
+          nullable: true
+      required: [id, idPedido, idPlatillo, cantidad, precioUnitario]
+
+    CreateDetalleBody:
+      type: object
+      properties:
+        idPlatillo:
+          type: integer
+        cantidad:
+          type: integer
+        notasEspeciales:
+          type: string
+          nullable: true
+      required: [idPlatillo, cantidad]
+
+    PedidoDetallado:
+      type: object
+      properties:
+        id:
+          type: integer
+        idMesa:
+          type: string
+        idMesero:
+          type: integer
+        horaApertura:
+          type: string
+        estado:
+          type: string
+          enum: [pendiente, en_cocina, listo]
+        notas:
+          type: string
+          nullable: true
+        detalles:
+          type: array
+          items:
+            $ref: "#/components/schemas/DetallePedido"
+      required: [id, idMesa, idMesero, horaApertura, estado, detalles]
+
+    Cuenta:
+      type: object
+      properties:
+        folio:
+          type: integer
+        idPedido:
+          type: integer
+        fecha:
+          type: string
+        hora:
+          type: string
+        subtotal:
+          type: string
+        iva:
+          type: string
+        propinasugerida:
+          type: string
+        total:
+          type: string
+        metodoPago:
+          type: string
+          enum: [efectivo, tarjeta]
+        divisionComensales:
+          type: integer
+      required: [folio, idPedido, fecha, hora, subtotal, iva, propinasugerida, total, metodoPago, divisionComensales]
+
+    CreateCuentaBody:
+      type: object
+      properties:
+        idPedido:
+          type: integer
+        metodoPago:
+          type: string
+          enum: [efectivo, tarjeta]
+        divisionComensales:
+          type: integer
+      required: [idPedido, metodoPago]
+
+    DashboardResumen:
+      type: object
+      properties:
+        ventasHoy:
+          type: number
+        pedidosHoy:
+          type: integer
+        mesasOcupadas:
+          type: integer
+        mesasTotales:
+          type: integer
+        ticketPromedio:
+          type: number
+      required: [ventasHoy, pedidosHoy, mesasOcupadas, mesasTotales, ticketPromedio]
+
+    PedidoActivo:
+      type: object
+      properties:
+        id:
+          type: integer
+        idMesa:
+          type: string
+        nombreMesero:
+          type: string
+        estado:
+          type: string
+          enum: [pendiente, en_cocina, listo]
+        horaApertura:
+          type: string
+        numPlatillos:
+          type: integer
+      required: [id, idMesa, nombreMesero, estado, horaApertura, numPlatillos]

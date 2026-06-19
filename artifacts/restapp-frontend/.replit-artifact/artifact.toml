@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Restaurant Flow Manager"
+version = "1.0.0"
+id = "artifacts/restapp-frontend"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21396
+
+[services.development]
+run = "pnpm --filter @workspace/restapp-frontend run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/restapp-frontend", "run", "build" ]
+publicDir = "artifacts/restapp-frontend/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21396"
+BASE_PATH = "/"
